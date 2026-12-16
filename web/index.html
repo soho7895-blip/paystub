@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Paystub · confidential payroll on BNB Chain</title>
+<meta name="description" content="Pay salaries in confidential cUSDC on BNB Chain and prove your income without showing your payslips. Built on Zama FHE." />
+<link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+<header>
+  <div>
+    <h1>Paystub</h1>
+    <p class="tag">Payroll where only the employer and the employee see the salary. Prove you earn enough without showing a payslip.</p>
+  </div>
+  <div class="wallet">
+    <button id="connect" class="primary">Connect wallet</button>
+    <span id="who" class="mono"></span>
+  </div>
+</header>
+
+<main>
+  <aside class="card">
+    <h3>Your wallet <button id="refreshBal" class="link">refresh</button></h3>
+    <p>cUSDC balance: <b id="bal">—</b> <button id="reveal" class="link">reveal</button></p>
+    <p class="muted small">BNB testnet · contract <span id="contract"></span></p>
+    <label>Test money
+      <span class="row"><input id="faucetAmt" value="10000" inputmode="decimal" /><button id="faucet">Mint and wrap</button></span>
+    </label>
+    <p class="muted small">Mints test USDC and wraps it into confidential cUSDC (Zama's mock on BNB testnet). Needs a little tBNB for gas.</p>
+    <p id="opstate" class="small"></p>
+    <button id="operator">Allow Paystub to run payroll</button>
+  </aside>
+
+  <div class="panel">
+    <nav>
+      <button data-tab="employer" class="on">Employer</button>
+      <button data-tab="employee">Employee</button>
+      <button data-tab="verifier">Landlord / lender</button>
+    </nav>
+
+    <section id="employer" class="view on">
+      <div class="row">
+        <select id="co"><option value="">Connect to load</option></select>
+        <button id="refreshEmp" class="link">refresh</button>
+      </div>
+      <div class="row"><input id="coName" placeholder="New company name" /><button id="create">Create company</button></div>
+      <div id="staff"></div>
+      <h4>Hire or change a salary</h4>
+      <div class="row">
+        <input id="empAddr" placeholder="Employee wallet 0x…" class="grow" />
+        <input id="empPay" placeholder="Monthly salary" inputmode="decimal" />
+        <button id="hire">Save, encrypted</button>
+      </div>
+      <div class="row">
+        <button id="showPay">Show salaries</button>
+        <button id="run" class="primary">Run payroll</button>
+        <button id="showTotal">Last payroll total</button> <b id="total"></b>
+      </div>
+      <p class="muted small">Salaries are encrypted in your browser before they leave it. Run payroll sends each person their salary in cUSDC; no one watching the chain can see the amounts or the total.</p>
+    </section>
+
+    <section id="employee" class="view">
+      <div class="row"><button id="showMine">Show my pay</button><button id="refreshMe" class="link">refresh</button></div>
+      <div id="jobs"><p class="muted">Connect to load.</p></div>
+      <h4>Prove your income</h4>
+      <p class="muted small">Pick a bar, like "at least 3,000 a month". The landlord learns only whether every one of your recent paychecks met it.</p>
+      <div class="row">
+        <select id="proofCo"><option value="">—</option></select>
+        <input id="verAddr" placeholder="Landlord or lender wallet 0x…" class="grow" />
+      </div>
+      <div class="row">
+        <input id="bar" placeholder="Bar, e.g. 3000" inputmode="decimal" />
+        <select id="runs"><option value="1">last paycheck</option><option value="3" selected>last 3 paychecks</option><option value="6">last 6 paychecks</option></select>
+        <button id="prove" class="primary">Send proof</button>
+      </div>
+    </section>
+
+    <section id="verifier" class="view">
+      <div class="row"><button id="check" class="primary">Check proofs</button><button id="refreshVer" class="link">refresh</button></div>
+      <div id="proofs"><p class="muted">Connect to load.</p></div>
+      <p class="muted small">You see the employer, how many paychecks were checked, the bar, and a yes or no. You never see the salary.</p>
+    </section>
+  </div>
+</main>
+
+<section class="card logbox"><h3>Activity</h3><ul id="log"></ul></section>
+<footer class="muted small">Testnet demo. cUSDC here is Zama's mock token on BNB testnet, not real money. <a href="https://github.com/soho7895-blip/paystub" target="_blank" rel="noopener">Source</a></footer>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

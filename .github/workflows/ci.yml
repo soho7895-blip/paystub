@@ -1,0 +1,117 @@
+name: test, deploy, demo
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      redeploy:
+        description: Deploy a fresh Paystub contract even if one exists
+        type: boolean
+        default: false
+      smoke:
+        description: Run the end-to-end testnet check again
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: paystub-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx hardhat build
+      - run: npx hardhat test
+      - run: npx tsc -p web/tsconfig.json
+      - run: npx tsc -p scripts/tsconfig.json
+      - run: npm run lint
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      deployed: ${{ steps.key.outputs.present }}
+    env:
+      DEPLOYER_KEY: ${{ secrets.DEPLOYER_KEY }}
+      BSC_TESTNET_RPC_URL: ${{ secrets.BSC_TESTNET_RPC_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: key
+        run: |
+          if [ -n "$DEPLOYER_KEY" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No DEPLOYER_KEY secret yet, so nothing is deployed. The demo site still builds."
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.key.outputs.present == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.key.outputs.present == 'true'
+        run: npm ci && npx hardhat build
+      - name: Deploy Paystub
+        if: steps.key.outputs.present == 'true'
+        run: node scripts/deploy.ts
+        env:
+          FORCE_DEPLOY: ${{ inputs.redeploy && '1' || '0' }}
+      - name: End-to-end check on testnet
+        if: steps.key.outputs.present == 'true'
+        run: |
+          if [ "${{ inputs.smoke }}" = "true" ] || [ "$(jq '.smoke | length' deployments/bscTestnet.json)" = "0" ]; then
+            node scripts/smoke.ts
+          else
+            echo "Smoke results already recorded; run the workflow with smoke=true to repeat."
+          fi
+      - name: Save addresses and results
+        if: always() && steps.key.outputs.present == 'true'
+        run: |
+          git config user.name "paystub-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add deployments/bscTestnet.json
+          git diff --cached --quiet || (git commit -m "Record BNB testnet deployment [skip ci]" && git push)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deployment
+          path: deployments/bscTestnet.json
+
+  pages:
+    needs: deploy
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: deployment
+          path: deployments
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npx hardhat build
+      - run: node web/build.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+      - id: pages
+        uses: actions/deploy-pages@v4
