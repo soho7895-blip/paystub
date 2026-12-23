@@ -330,6 +330,7 @@ for (const [btn, fn] of [
 }
 
 async function showGas() {
+  $('#fullAddr').textContent = s.account;
   const wei = await s.publicClient.getBalance({ address: s.account });
   $('#tbnb').textContent = `${Number(formatEther(wei)).toFixed(4)} tBNB`;
 }
@@ -352,6 +353,8 @@ action($('#deploy'), async () => {
   log(`Paystub deployed at ${esc(addr)}. Reloading in 5 seconds…`, 'ok');
   setTimeout(() => location.reload(), 5000);
 });
+
+$('#copyAddr').addEventListener('click', () => s.account && navigator.clipboard.writeText(s.account));
 
 if (!ADDR.paystub) {
   $('#deployBox').hidden = false;
