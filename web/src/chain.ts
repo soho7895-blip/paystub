@@ -96,10 +96,13 @@ export class Session {
     const eth = (window as any).ethereum;
     if (!eth) throw new Error('No browser wallet found. Install MetaMask or Rabby and reload.');
     const [account] = (await eth.request({ method: 'eth_requestAccounts' })) as Address[];
+    const switchChain = () => eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x61' }] });
     try {
-      await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x61' }] });
+      await switchChain();
     } catch (err: any) {
-      if (err?.code !== 4902) throw err;
+      // A user who rejects stays rejected. Any other error (4902, or Rabby's "Unrecognized chain ID") means the wallet
+      // doesn't know BNB testnet yet, so add it and switch again.
+      if (err?.code === 4001) throw err;
       await eth.request({
         method: 'wallet_addEthereumChain',
         params: [
@@ -112,6 +115,7 @@ export class Session {
           },
         ],
       });
+      await switchChain().catch(() => {});
     }
     this.wallet = createWalletClient({ account, chain: bscTestnet, transport: custom(eth) });
     this.account = account;
