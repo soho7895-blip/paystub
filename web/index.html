@@ -24,6 +24,12 @@
     <h3>Your wallet <button id="refreshBal" class="link">refresh</button></h3>
     <p>cUSDC balance: <b id="bal">—</b> <button id="reveal" class="link">reveal</button></p>
     <p class="muted small">BNB testnet · contract <span id="contract"></span></p>
+    <div id="deployBox" hidden>
+      <p class="small">No Paystub contract yet. Deploy one from your wallet (needs a little tBNB for gas).</p>
+      <p class="small">Your tBNB: <b id="tbnb">—</b></p>
+      <button id="deploy" class="primary">Deploy Paystub</button>
+      <p id="deployed" class="small mono"></p>
+    </div>
     <label>Test money
       <span class="row"><input id="faucetAmt" value="10000" inputmode="decimal" /><button id="faucet">Mint and wrap</button></span>
     </label>

@@ -1,5 +1,16 @@
-import { isAddress, type Address, type Hex } from 'viem';
-import { ADDR, ERC20_ABI, PAYSTUB_ABI, TOKEN_ABI, Session, ZERO_HANDLE, bscTestnet, fromUnits, toUnits } from './chain';
+import { formatEther, isAddress, type Address, type Hex } from 'viem';
+import {
+  ADDR,
+  ERC20_ABI,
+  PAYSTUB_ABI,
+  PAYSTUB_BYTECODE,
+  TOKEN_ABI,
+  Session,
+  ZERO_HANDLE,
+  bscTestnet,
+  fromUnits,
+  toUnits,
+} from './chain';
 
 const s = new Session();
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -56,6 +67,7 @@ $('#connect').addEventListener('click', async () => {
     $('#who').textContent = short(a);
     $('#connect').textContent = 'Connected';
     log(`Connected ${short(a)} on BNB testnet.`, 'ok');
+    if (!ADDR.paystub) return await showGas();
     s.client().then(
       () => log('Encryption keys loaded.', 'ok'),
       (e) => log(`Could not load encryption: ${esc(e?.message ?? e)}`, 'err'),
@@ -317,7 +329,34 @@ for (const [btn, fn] of [
   action($(btn), fn);
 }
 
-if (!ADDR.paystub) log('This build has no contract address yet.', 'err');
+async function showGas() {
+  const wei = await s.publicClient.getBalance({ address: s.account });
+  $('#tbnb').textContent = `${Number(formatEther(wei)).toFixed(4)} tBNB`;
+}
+
+action($('#deploy'), async () => {
+  await showGas();
+  const hash = await s.wallet.deployContract({
+    abi: PAYSTUB_ABI as any,
+    bytecode: PAYSTUB_BYTECODE,
+    args: [ADDR.token],
+    account: s.account,
+    chain: bscTestnet,
+  });
+  log(`Deploying Paystub: ${txLink(hash)}`);
+  const receipt = await s.publicClient.waitForTransactionReceipt({ hash });
+  if (receipt.status !== 'success' || !receipt.contractAddress) throw new Error(`Deploy failed: ${hash}`);
+  const addr = receipt.contractAddress;
+  localStorage.setItem('paystub', addr);
+  $('#deployed').innerHTML = `Deployed at <b>${esc(addr)}</b>`;
+  log(`Paystub deployed at ${esc(addr)}. Reloading in 5 seconds…`, 'ok');
+  setTimeout(() => location.reload(), 5000);
+});
+
+if (!ADDR.paystub) {
+  $('#deployBox').hidden = false;
+  log('This build has no contract address yet. Connect your wallet and press Deploy Paystub.', 'err');
+}
 $('#contract').innerHTML = ADDR.paystub
   ? `<a href="${bscTestnet.blockExplorers.default.url}/address/${ADDR.paystub}" target="_blank" rel="noopener">${short(ADDR.paystub)}</a>`
   : 'not deployed';

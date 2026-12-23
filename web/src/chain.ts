@@ -13,6 +13,7 @@ import {
 import { createFhevmClient, setFhevmRuntimeConfig } from '@fhevm/sdk/viem';
 import { bscTestnet as fhevmBscTestnet } from '@fhevm/sdk/chains';
 import paystubAbi from './paystub.abi.json';
+import paystubCode from './paystub.bytecode.json';
 import deployment from '../../deployments/bscTestnet.json';
 
 export const RPC_URL = 'https://bsc-testnet-rpc.publicnode.com';
@@ -26,13 +27,24 @@ export const bscTestnet = defineChain({
   testnet: true,
 });
 
+/** A contract deployed from this page before the build caught up is remembered in this browser. */
+function savedPaystub(): string {
+  try {
+    const v = localStorage.getItem('paystub') ?? '';
+    return /^0x[0-9a-fA-F]{40}$/.test(v) ? v : '';
+  } catch {
+    return '';
+  }
+}
+
 export const ADDR = {
-  paystub: deployment.paystub as Address,
+  paystub: (deployment.paystub || savedPaystub()) as Address,
   token: deployment.token as Address,
   underlying: deployment.underlying as Address,
 };
 
 export const PAYSTUB_ABI = paystubAbi as readonly unknown[];
+export const PAYSTUB_BYTECODE = paystubCode.bytecode as Hex;
 
 export const TOKEN_ABI = parseAbi([
   'function confidentialBalanceOf(address) view returns (bytes32)',

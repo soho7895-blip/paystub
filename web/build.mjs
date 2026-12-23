@@ -10,6 +10,7 @@ const dist = path.join(here, 'dist');
 
 const artifact = JSON.parse(await readFile(path.join(root, 'artifacts/contracts/Paystub.sol/Paystub.json'), 'utf8'));
 await writeFile(path.join(here, 'src/paystub.abi.json'), JSON.stringify(artifact.abi, null, 2));
+await writeFile(path.join(here, 'src/paystub.bytecode.json'), JSON.stringify({ bytecode: artifact.bytecode }));
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
