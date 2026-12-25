@@ -8,7 +8,7 @@ Paid on chain, the employee also gets something a bank transfer never gave them:
 
 - **Live demo:** https://soho7895-blip.github.io/paystub/ (BNB testnet)
 - **Contract:** see [`deployments/bscTestnet.json`](deployments/bscTestnet.json). If the page says "not deployed", connect a wallet and press **Deploy Paystub**: it deploys from your own wallet, no server key involved
-- **Walkthrough video:** replays a real run of the contracts on Hardhat's FHE mock (see [`demo/trace.ts`](demo/trace.ts)), so every handle, total and yes/no on screen comes from the contract
+- **Walkthrough video:** https://youtu.be/ufecI5kKy7c (2:27). It replays a real run of the contracts on Hardhat's FHE mock (see [`demo/trace.ts`](demo/trace.ts)), so every handle, total and yes/no on screen comes from the contract
 - **Token:** Zama's confidential `cUSDCMock` on BNB testnet ([ERC-7984](https://eips.ethereum.org/EIPS/eip-7984) wrapper around a mock USDC)
 
 ## How it works
