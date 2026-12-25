@@ -7,7 +7,8 @@ Companies can pay salaries in stablecoins on chain today, but every salary becom
 Paid on chain, the employee also gets something a bank transfer never gave them: a payslip history they can prove things about without showing it. A landlord or lender can ask "did each of your last 3 paychecks clear 3,000?" and learn **yes or no**, and nothing else.
 
 - **Live demo:** https://soho7895-blip.github.io/paystub/ (BNB testnet)
-- **Contract:** see [`deployments/bscTestnet.json`](deployments/bscTestnet.json), written by CI after each deploy
+- **Contract:** see [`deployments/bscTestnet.json`](deployments/bscTestnet.json). If the page says "not deployed", connect a wallet and press **Deploy Paystub**: it deploys from your own wallet, no server key involved
+- **Walkthrough video:** replays a real run of the contracts on Hardhat's FHE mock (see [`demo/trace.ts`](demo/trace.ts)), so every handle, total and yes/no on screen comes from the contract
 - **Token:** Zama's confidential `cUSDCMock` on BNB testnet ([ERC-7984](https://eips.ethereum.org/EIPS/eip-7984) wrapper around a mock USDC)
 
 ## How it works
@@ -75,11 +76,19 @@ npm run smoke:bscTestnet             # full run with the real Zama relayer
 
 `smoke:bscTestnet` gets test cUSDC, hires a demo employee at 4,200, runs payroll three times, sends an income proof against a 3,000 bar, and checks that the employee, employer and verifier each decrypt what they should and that the verifier is refused the salary. The results and explorer links are stored under `smoke` in the deployment file.
 
+Or deploy without any key on a server: open the demo page, connect a wallet that holds tBNB, and press **Deploy Paystub**. The page remembers the new address in that browser; copy it into `deployments/bscTestnet.json` to make it the default for everyone.
+
+Record the demo trace that the walkthrough video is built from:
+
+```bash
+npx hardhat test nodejs demo/trace.ts   # writes demo/trace.json: handles, gas, and who can decrypt what
+```
+
 CI (`.github/workflows/ci.yml`) runs the tests on every push, deploys and smoke-tests on `main` when the `DEPLOYER_KEY` secret is set, and publishes the demo to GitHub Pages.
 
 ## Try the demo
 
-1. Connect a wallet on BNB testnet with a little tBNB.
+1. Connect a wallet on BNB testnet with a little tBNB. If no contract is deployed yet, press **Deploy Paystub** first.
 2. **Mint and wrap** test cUSDC, then **Allow Paystub to run payroll**.
 3. Employer tab: create a company, hire a second wallet at a salary, **Run payroll**.
 4. Switch to the second wallet. Employee tab: **Show my pay**, then send a proof to a third wallet.
@@ -100,6 +109,7 @@ contracts/Paystub.sol      payroll, payslips, income proofs
 contracts/mocks/           local-only confidential token for tests
 test/Paystub.ts            12 tests on the Hardhat FHE mock
 scripts/                   BNB testnet deploy and end-to-end check
+demo/trace.ts              records a full run on the FHE mock for the walkthrough video
 web/                       demo app (viem + @fhevm/sdk, no framework)
 deployments/bscTestnet.json  addresses, tx links, smoke results
 ```
