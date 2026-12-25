@@ -349,9 +349,12 @@ action($('#deploy'), async () => {
   if (receipt.status !== 'success' || !receipt.contractAddress) throw new Error(`Deploy failed: ${hash}`);
   const addr = receipt.contractAddress;
   localStorage.setItem('paystub', addr);
-  $('#deployed').innerHTML = `Deployed at <b>${esc(addr)}</b>`;
-  log(`Paystub deployed at ${esc(addr)}. Reloading in 5 seconds…`, 'ok');
-  setTimeout(() => location.reload(), 5000);
+  $('#deployed').innerHTML =
+    `Deployed at <b>${esc(addr)}</b> <button id="copyDeployed" class="link">copy</button> ` +
+    `<button id="useDeployed" class="link">open the app with it</button>`;
+  $('#copyDeployed').addEventListener('click', () => navigator.clipboard.writeText(addr));
+  $('#useDeployed').addEventListener('click', () => location.reload());
+  log(`Paystub deployed at ${esc(addr)}. Copy the address and send it to the team.`, 'ok');
 });
 
 $('#copyAddr').addEventListener('click', () => s.account && navigator.clipboard.writeText(s.account));
